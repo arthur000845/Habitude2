@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPG Discipline - Phase 1 Bis</title>
+    <!-- Tailwind CSS pour un rendu premium moderne et épuré -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome pour les icônes de boss et d'actions -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .progress-bar-glow {
+            box-shadow: 0 0 12px rgba(124, 58, 237, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-[#fcfcfd] text-slate-800 min-h-screen pb-20 selection:bg-violet-100">
+
+    <!-- EN-TÊTE RPG (Fidèle à la Capture d’écran 2026-06-11 à 17.21.05.jpg) -->
+    <header class="max-w-5xl mx-auto px-4 pt-8 pb-4">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-amber-500 text-white rounded-2xl flex items-center justify-center font-bold text-xl shadow-md">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3">
+                        <h1 class="text-2xl font-black text-slate-900 tracking-tight" id="header-phase-title">PHASE 1 BIS</h1>
+                        <span class="bg-amber-100 text-amber-800 text-[10px] px-2.5 py-0.5 rounded-full font-black tracking-wider uppercase">PROGRESSION RPG</span>
+                    </div>
+                    <p class="text-amber-600 text-xs font-bold mt-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock"></i> Cycle temporel : <span id="cycle-days">80</span> jours restants
+                    </p>
+                </div>
+            </div>
+
+            <!-- Boutons de sauvegarde et contrôle du son -->
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <button onclick="toggleMute()" id="mute-btn" class="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-600 transition-all text-xs" title="Activer/Désactiver le son">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button onclick="exportData()" class="px-4 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-file-export"></i> Exporter
+                </button>
+                <button onclick="triggerImport()" class="px-4 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-file-import"></i> Importer
+                </button>
+                <input type="file" id="import-file-input" class="hidden" onchange="importData(event)">
+            </div>
+        </div>
+    </header>
+
+    <!-- PORTAIL DE PHASE & SÉLECTEUR -->
+    <section class="max-w-5xl mx-auto px-4 mb-6">
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-xs font-bold text-slate-500 uppercase">PASSER À LA PHASE SUIVANTE :</span>
+                <!-- Le sélecteur gère l'état précédent pour se réinitialiser proprement en cas de blocage -->
+                <select id="phase-selector" onfocus="this.oldValue = this.value;" onchange="updatePhase(this.value); this.value = state.phase;" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 rounded-xl px-4 py-2 cursor-pointer focus:outline-none transition-all">
+                    <option value="Phase 1 Bis">Phase 1 Bis</option>
+                    <option value="Phase 2">Phase 2</option>
+                    <option value="Phase 3">Phase 3</option>
+                </select>
+            </div>
+            <button onclick="tryGateCompletion()" class="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white font-bold py-2.5 px-6 rounded-2xl text-xs transition-all flex items-center gap-2 shadow-md hover:shadow-lg active:scale-95">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Franchir le Portail de Phase</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- MAIN INTERACTIVE GRID -->
+    <main class="max-w-5xl mx-auto px-4 grid grid-cols-1 gap-6 pb-20">
+
+        <!-- FICHE PERSONNAGE RPG (Fidèle à la Capture d’écran 2026-06-11 à 17.20.55.jpg) -->
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="relative">
+                        <div class="w-16 h-16 bg-violet-50 border border-violet-100 rounded-2xl flex items-center justify-center text-violet-600 shadow-inner">
+                            <i class="fa-solid fa-compass text-2xl"></i>
+                        </div>
+                        <span class="absolute -bottom-2 -right-2 bg-violet-600 text-white font-black text-[10px] px-2 py-0.5 rounded-full shadow-md" id="char-level">LVL 1</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="char-name" value="AVENTURIER" onchange="saveName(this.value)" class="text-xl font-black text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-violet-500 focus:outline-none py-0.5 w-40 uppercase tracking-wide">
+                            <i class="fa-solid fa-pen text-[10px] text-slate-400"></i>
+                        </div>
+                        <div class="mt-1">
+                            <select id="char-class" onchange="saveClass(this.value)" class="bg-slate-50 border border-slate-200 text-slate-600 text-[10px] font-bold rounded-lg px-2.5 py-1 focus:outline-none">
+                                <option value="🧭 Éclaireur de Phase">🧭 Éclaireur de Phase</option>
+                                <option value="🛡️ Gardien du Temple">🛡️ Gardien du Temple</option>
+                                <option value="⚡ Sorcier du Focus">⚡ Sorcier du Focus</option>
+                                <option value="⚔️ Paladin de l'Action">⚔️ Paladin de l'Action</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Discipline Rank Tag -->
+                <div class="flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-2.5">
+                    <span class="text-[10px] text-slate-400 font-extrabold tracking-wider uppercase">RANG DE DISCIPLINE</span>
+                    <span class="flex items-center gap-1.5 text-xs font-black text-amber-700">
+                        <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                        <span id="char-rank-display">Novice du Focus</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Focus Experience (XP) Bar -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-500">
+                    <span class="uppercase tracking-wider text-[10px] text-violet-600">Expérience du Focus (XP)</span>
+                    <span id="char-xp-ratio" class="font-extrabold text-violet-700">0 / 100</span>
+                </div>
+                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                    <div id="char-xp-progress" class="bg-gradient-to-r from-violet-600 to-indigo-500 h-full rounded-full transition-all duration-500 progress-bar-glow" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Gold Treasury display -->
+            <div class="border-t border-slate-100 pt-4 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-amber-600 font-extrabold text-xs tracking-wider uppercase">
+                    💰 Trésor d'Or
+                </div>
+                <div class="flex items-baseline gap-1 text-amber-500">
+                    <span class="text-3xl font-black" id="char-gold">34</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider">PO</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- BILAN HABITUDES HEBDOMADAIRE -->
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
+            <h3 class="text-xs font-extrabold text-emerald-600 tracking-widest uppercase flex items-center gap-2">
+                📅 ⏱️ BILAN HABITUDES HEBDOMADAIRE
+            </h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                À la fin de votre semaine, notez en moyenne votre score d'habitudes. Ce score vous rapporte une généreuse prime d'expérience de discipline !
+            </p>
+            <div class="bg-slate-50 border border-slate-200/60 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 w-full md:w-auto">
+                    <label for="weekly-score-input" class="text-xs font-bold text-slate-700 whitespace-nowrap">Score de la Semaine :</label>
+                    <div class="relative flex items-center">
+                        <input type="number" id="weekly-score-input" value="85" min="0" max="100" class="bg-white border border-slate-200 rounded-xl px-4 py-2 w-24 text-center text-slate-800 font-extrabold text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <span class="ml-2 text-sm font-bold text-slate-400">%</span>
+                    </div>
+                </div>
+                
+                <div class="text-center md:text-right text-[10px] text-slate-400 italic">
+                    Multiplicateur de focus : <strong class="text-emerald-600">Score % × 0.5 XP</strong> (ex : 80% = +40 XP !)
+                </div>
+
+                <button onclick="saveWeeklyHabitScore()" class="w-full md:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-3 px-6 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm hover:shadow active:scale-95">
+                    <i class="fa-solid fa-award"></i>
+                    <span>Enregistrer & Gagner XP</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- LA TAVERNE (RÉCOMPENSES) -->
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xs font-extrabold text-amber-700 tracking-widest uppercase flex items-center gap-2">
+                    🍺 LA TAVERNE (RÉCOMPENSES)
+                </h3>
+                <button onclick="openRewardModal()" class="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-black uppercase rounded-lg tracking-wider flex items-center gap-1 transition-all">
+                    <i class="fa-solid fa-plus"></i> Ajouter
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">Dépensez vos Pièces d'Or (<strong class="text-amber-600">PO</strong>) pour débloquer des récompenses bien réelles d'auto-discipline.</p>
+            
+            <div class="space-y-2" id="rewards-container">
+                <!-- Dynamique -->
+            </div>
+        </section>
+
+        <!-- BOSS DE PHASE & QUÊTES PRINCIPALES -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+                        <span>⚔️</span> QUÊTES PRINCIPALES & BOSS DE PHASE
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Validez les quêtes secondaires et sous-quêtes pour infliger des dégâts aux Boss de la Phase active.</p>
+                </div>
+                <button onclick="createNewBoss()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold py-2.5 px-5 rounded-2xl text-xs transition-all flex items-center gap-2 shadow-sm active:scale-95">
+                    <i class="fa-solid fa-skull"></i>
+                    <span>Invoquer un Boss de Phase</span>
+                </button>
+            </div>
+
+            <!-- Taux d'accomplissement global de la phase -->
+            <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 bg-amber-50 text-amber-500 border border-amber-100 rounded-2xl flex items-center justify-center text-xl shadow-inner">
+                    🏆
+                </div>
+                <div class="flex-1 space-y-1.5">
+                    <div class="flex justify-between items-center text-xs font-bold">
+                        <span class="text-slate-700 uppercase tracking-wider text-[10px]">TAUX D'ACCOMPLISSEMENT GLOBAL</span>
+                        <span id="global-boss-completion" class="text-emerald-600 font-black text-base">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="global-boss-progress" class="bg-gradient-to-r from-orange-500 to-amber-500 h-full rounded-full transition-all duration-500 progress-bar-glow" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste dynamique des Boss -->
+            <div id="bosses-list-container" class="space-y-4">
+                <!-- Les cartes de Boss seront injectées dynamiquement ici -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DE SÉLECTION D'ICÔNES DE BOSS -->
+    <div id="icon-picker-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4 animate-fade-in">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl space-y-4">
+            <h4 class="font-extrabold text-sm text-slate-800 uppercase flex items-center gap-2">
+                🛡️ Modifier l'icône du Boss
+            </h4>
+            <p class="text-xs text-slate-500">Choisissez une icône représentative du défi pour votre Aventurier.</p>
+            <div class="grid grid-cols-4 gap-3 pt-2" id="icon-picker-grid">
+                <!-- Rempli dynamiquement en JS -->
+            </div>
+            <div class="flex justify-end pt-2 text-xs font-bold">
+                <button onclick="closeIconPicker()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CRÉATION DE RÉCOMPENSE -->
+    <div id="reward-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-slate-200 shadow-2xl space-y-4">
+            <h4 class="font-extrabold text-sm text-slate-800 uppercase flex items-center gap-2">
+                🍺 Créer une récompense
+            </h4>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Nom de la récompense</label>
+                    <input type="text" id="modal-reward-name" placeholder="ex: Commander des sushis" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Coût (en PO)</label>
+                    <input type="number" id="modal-reward-po" value="15" min="1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 text-xs font-bold pt-2">
+                <button onclick="closeRewardModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">Annuler</button>
+                <button onclick="saveNewReward()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition-all">Créer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale de Confirmation Customisée pour éviter confirm() -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-slate-200 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                <h4 class="font-extrabold text-sm text-slate-800 uppercase">Confirmation requise</h4>
+            </div>
+            <p id="confirm-modal-text" class="text-xs text-slate-500 leading-relaxed">Voulez-vous vraiment effectuer cette action ?</p>
+            <div class="flex justify-end gap-2 text-xs font-bold">
+                <button id="confirm-btn-cancel" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">Annuler</button>
+                <button id="confirm-btn-proceed" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl transition-all">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE PÉNALITÉ ROUGE (Passage de phase forcé) -->
+    <div id="penalty-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-red-50 rounded-3xl max-w-md w-full p-6 border-2 border-red-200 shadow-2xl space-y-4 text-center">
+            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl animate-bounce">
+                <i class="fa-solid fa-skull-crossbones"></i>
+            </div>
+            <h4 class="font-black text-lg text-red-800 uppercase tracking-tight">PORTAIL DE PHASE SCELLÉ !</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Vous avez tenté de franchir le portail vers la phase suivante alors que vos Boss ne sont pas tous éliminés (Taux d'accomplissement inférieur à 100%).
+            </p>
+            <div class="bg-red-100 border border-red-200 rounded-2xl p-4">
+                <p class="text-red-700 text-xs font-black uppercase tracking-wider">Pénalité de Discipline Infligée :</p>
+                <p class="text-red-600 text-2xl font-black mt-1">-100 XP</p>
+                <p id="penalty-effect-text" class="text-[10px] text-red-500 font-bold mt-1"></p>
+            </div>
+            <button onclick="closePenaltyModal()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 px-6 rounded-2xl text-xs transition-all shadow-md active:scale-95">
+                Accepter la sentence & retourner au combat
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast de notification éphémère -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white text-xs font-bold py-3 px-5 rounded-2xl shadow-xl flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <span id="toast-icon">✨</span>
+        <span id="toast-message">Notification !</span>
+    </div>
+
+    <script>
+        // État de l'application RPG
+        let state = {
+            phase: "Phase 1 Bis",
+            daysRemaining: 80,
+            charName: "AVENTURIER",
+            charClass: "🧭 Éclaireur de Phase",
+            gold: 34,
+            xp: 0,
+            level: 1,
+            audioMuted: false,
+            bosses: [],
+            rewards: [
+                { id: "rew-1", name: "S'offrir un bon café/snack de luxe", po: 15 },
+                { id: "rew-2", name: "Une session de jeu vidéo (1h) déculpabilisée", po: 25 }
+            ]
+        };
+
+        // Liste des icônes disponibles pour l'édition de boss
+        const ICON_LIST = [
+            "fa-wand-magic-sparkles", "fa-dumbbell", "fa-anchor", "fa-briefcase", 
+            "fa-graduation-cap", "fa-rocket", "fa-brain", "fa-shield-halved",
+            "fa-heart", "fa-book-open", "fa-trophy", "fa-skull", 
+            "fa-dragon", "fa-fire", "fa-gem", "fa-gamepad"
+        ];
+
+        let activeBossIdForIcon = null;
+
+        // Les 12 rangs de progression
+        const RANGS = [
+            "Novice du Focus (Bronze)", "Novice du Focus (Argent)", "Novice du Focus (Or)",
+            "Pratiquant du Focus (Bronze)", "Pratiquant du Focus (Argent)", "Pratiquant du Focus (Or)",
+            "Maître du Focus (Bronze)", "Maître du Focus (Argent)", "Maître du Focus (Or)",
+            "Absolu du Focus (Bronze)", "Absolu du Focus (Argent)", "Absolu du Focus (Or)"
+        ];
+
+        // Boss configurés initialement (Fidèles aux captures d'écran)
+        const DEFAULT_BOSSES = [
+            {
+                id: "boss-1",
+                title: "Sortir de ma zone de confort ( Niveau 1 )",
+                iconClass: "fa-wand-magic-sparkles",
+                quetesSec: [
+                    { 
+                        id: "q-1-1", 
+                        text: "Demander 3 Insta peu importe l'issue", 
+                        completed: false,
+                        subQuests: [
+                            { id: "sq-1-1-1", text: "Premier contact", completed: false },
+                            { id: "sq-1-1-2", text: "Deuxième démarche", completed: false },
+                            { id: "sq-1-1-3", text: "Troisième insta", completed: false }
+                        ]
+                    }
+                ],
+                quetesVisible: true
+            },
+            {
+                id: "boss-2",
+                title: "25 KG lestée Traction ( 4 série de 6 clean )",
+                iconClass: "fa-dumbbell",
+                quetesSec: [
+                    { id: "q-2-1", text: "Série 1 - Échauffement clean", completed: true, subQuests: [] },
+                    { id: "q-2-2", text: "Série 2 - Progression", completed: true, subQuests: [] },
+                    { id: "q-2-3", text: "Série 3 - Proche de l'échec", completed: true, subQuests: [] },
+                    { id: "q-2-4", text: "Série 4 - Max effort", completed: false, subQuests: [] },
+                    { id: "q-2-5", text: "Série 5 - Back-off", completed: false, subQuests: [] },
+                    { id: "q-2-6", text: "Série 6 - Volume", completed: false, subQuests: [] },
+                    { id: "q-2-7", text: "Série 7 - Finition", completed: false, subQuests: [] }
+                ],
+                quetesVisible: false
+            },
+            {
+                id: "boss-3",
+                title: "Réussir à respecter ma nouvelle mise en place durant le stage",
+                iconClass: "fa-anchor",
+                quetesSec: [
+                    { id: "q-3-1", text: "Mise en place phase 1", completed: true, subQuests: [] },
+                    { id: "q-3-2", text: "Mise en place phase 2", completed: false, subQuests: [] }
+                ],
+                quetesVisible: false
+            },
+            {
+                id: "boss-4",
+                title: "Trouver mon Alternance",
+                iconClass: "fa-briefcase",
+                quetesSec: [
+                    { id: "q-4-1", text: "Rédiger le CV moderne", completed: false, subQuests: [] },
+                    { id: "q-4-2", text: "Candidater à 20 offres", completed: false, subQuests: [] },
+                    { id: "q-4-3", text: "Entretien blanc", completed: false, subQuests: [] }
+                ],
+                quetesVisible: false
+            },
+            {
+                id: "boss-5",
+                title: "Réussir mon Rapport ( 14/20 )",
+                iconClass: "fa-graduation-cap",
+                quetesSec: [
+                    { id: "q-5-1", text: "Introduction et plan validés", completed: true, subQuests: [] },
+                    { id: "q-5-2", text: "Rédaction de la conclusion", completed: false, subQuests: [] }
+                ],
+                quetesVisible: false
+            }
+        ];
+
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (state.audioMuted) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'coin') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); 
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08); 
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'victory') {
+                    const freqs = [523.25, 659.25, 783.99, 1046.50]; 
+                    freqs.forEach((freq, index) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.04, audioCtx.currentTime + index * 0.08);
+                        g.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + index * 0.08 + 0.25);
+                        o.start(audioCtx.currentTime + index * 0.08);
+                        o.stop(audioCtx.currentTime + index * 0.08 + 0.25);
+                    });
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+                    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.05);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.05);
+                }
+            } catch (e) {
+                console.log("Audio non supporté par le navigateur", e);
+            }
+        }
+
+        function playLossSound() {
+            if (state.audioMuted) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } catch(e) {}
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+            buildIconPickerGrid();
+        });
+
+        function loadState() {
+            const stored = localStorage.getItem('rpg_discipline_state_focused');
+            if (stored) {
+                try {
+                    state = JSON.parse(stored);
+                    state.bosses.forEach(b => {
+                        if (!b.quetesSec) b.quetesSec = [];
+                        b.quetesSec.forEach(q => {
+                            if (!q.subQuests) q.subQuests = [];
+                        });
+                    });
+                } catch (e) {
+                    console.error("Erreur de décodage des données locales", e);
+                    resetToDefault();
+                }
+            } else {
+                resetToDefault();
+            }
+        }
+
+        function resetToDefault() {
+            state.phase = "Phase 1 Bis";
+            state.daysRemaining = 80;
+            state.charName = "AVENTURIER";
+            state.charClass = "🧭 Éclaireur de Phase";
+            state.gold = 34;
+            state.xp = 0;
+            state.level = 1;
+            state.audioMuted = false;
+            state.bosses = JSON.parse(JSON.stringify(DEFAULT_BOSSES));
+            state.rewards = [
+                { id: "rew-1", name: "S'offrir un bon café/snack de luxe", po: 15 },
+                { id: "rew-2", name: "Une session de jeu vidéo (1h) déculpabilisée", po: 25 }
+            ];
+            saveState();
+        }
+
+        function saveState() {
+            localStorage.setItem('rpg_discipline_state_focused', JSON.stringify(state));
+        }
+
+        function toggleMute() {
+            state.audioMuted = !state.audioMuted;
+            saveState();
+            const btn = document.getElementById('mute-btn');
+            if (state.audioMuted) {
+                btn.innerHTML = `<i class="fa-solid fa-volume-xmark"></i>`;
+                btn.className = "p-2.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl text-red-600 transition-all text-xs";
+                showToast("Sons coupés.", "🔇");
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-volume-high"></i>`;
+                btn.className = "p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-600 transition-all text-xs";
+                showToast("Sons activés.", "🔊");
+                playSound('click');
+            }
+        }
+
+        // GESTION DU PROFIL
+        function saveName(value) {
+            state.charName = value.trim() || "AVENTURIER";
+            saveState();
+            showToast("Nom enregistré", "👤");
+        }
+
+        function saveClass(value) {
+            state.charClass = value;
+            saveState();
+            showToast("Classe mise à jour", "🛡️");
+        }
+
+        function addXP(amount) {
+            state.xp += amount;
+            showToast(`+${amount} XP gagnés !`, "✨");
+            
+            while (state.xp >= 100) {
+                state.xp -= 100;
+                state.level += 1;
+                state.gold += 15; // +15 PO offerts par niveau
+                playSound('victory');
+                showToast(`LEVEL UP ! Vous êtes niveau ${state.level} ! (+15 PO)`, "👑");
+            }
+            saveState();
+            renderAll();
+        }
+
+        // PÉNALITÉ DE DISCIPLINE (-100 XP) EN CAS DE PASSAGE NON COMPLÉTÉ
+        function applyDisciplinePenalty() {
+            const lostAmount = 100;
+            state.xp -= lostAmount;
+            playLossSound();
+
+            let levelsLost = 0;
+            while (state.xp < 0) {
+                if (state.level > 1) {
+                    state.level -= 1;
+                    state.xp += 100;
+                    levelsLost++;
+                } else {
+                    state.xp = 0;
+                    break;
+                }
+            }
+
+            const penaltyText = document.getElementById('penalty-effect-text');
+            if (levelsLost > 0) {
+                penaltyText.innerText = `⚠️ RÉTROGRADATION : Vous perdez ${levelsLost} niveau(x) ! Niveau actuel : LVL ${state.level}.`;
+            } else {
+                penaltyText.innerText = `Points d'expérience ajustés. XP restants : ${state.xp}/100.`;
+            }
+
+            saveState();
+            renderAll();
+
+            // Ouvre la modale d'alerte de sentence
+            const pModal = document.getElementById('penalty-modal');
+            pModal.classList.remove('hidden');
+            pModal.classList.add('flex');
+        }
+
+        function closePenaltyModal() {
+            document.getElementById('penalty-modal').classList.add('hidden');
+            document.getElementById('penalty-modal').classList.remove('flex');
+        }
+
+        // Récupérer le nom du rang de discipline en fonction du niveau (12 Paliers)
+        function getRankName(level) {
+            const index = Math.min(Math.floor((level - 1) / 2), RANGS.length - 1);
+            return RANGS[index];
+        }
+
+        // ENREGISTRER LE BILAN HEBDOMADAIRE (Multiplicateur d'XP rééquilibré)
+        function saveWeeklyHabitScore() {
+            const input = document.getElementById('weekly-score-input');
+            const score = Math.max(0, Math.min(100, parseInt(input.value) || 0));
+            
+            // Calcul rééquilibré (Score % * 0.5 XP)
+            const earnedXp = Math.round(score * 0.5);
+            const earnedGold = Math.round(score * 0.15); // Bonus d'or équilibré
+
+            addXP(earnedXp);
+            state.gold += earnedGold;
+            saveState();
+            playSound('coin');
+            
+            showToast(`Bilan validé : ${score}% (${earnedXp} XP et ${earnedGold} PO)`, "📅");
+            renderAll();
+        }
+
+        function renderRewards() {
+            const container = document.getElementById('rewards-container');
+            container.innerHTML = '';
+
+            state.rewards.forEach(rew => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between gap-3 bg-slate-50 border border-slate-100 p-3 px-4 rounded-2xl hover:bg-slate-100/50 transition-all";
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-amber-500 font-bold text-xs"><i class="fa-solid fa-cookie-bite"></i></span>
+                        <span class="text-xs font-semibold text-slate-700">${rew.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-black text-amber-600 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full">${rew.po} PO</span>
+                        <button onclick="buyReward('${rew.id}')" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-3 py-1.5 rounded-xl text-[10px] uppercase transition-all shadow-xs">
+                            Acheter
+                        </button>
+                        <button onclick="deleteReward('${rew.id}')" class="text-slate-300 hover:text-red-500 transition-colors p-1" title="Supprimer">
+                            <i class="fa-solid fa-circle-xmark text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function buyReward(id) {
+            const reward = state.rewards.find(r => r.id === id);
+            if (!reward) return;
+
+            if (state.gold >= reward.po) {
+                state.gold -= reward.po;
+                playSound('coin');
+                showToast(`Achat réussi : ${reward.name} (-${reward.po} PO)`, "🍺");
+                saveState();
+                renderAll();
+            } else {
+                playSound('click');
+                showToast("Pas assez de pièces d'or !", "⚠️");
+            }
+        }
+
+        function deleteReward(id) {
+            state.rewards = state.rewards.filter(r => r.id !== id);
+            saveState();
+            renderRewards();
+            showToast("Récompense retirée", "🗑️");
+        }
+
+        function openRewardModal() {
+            document.getElementById('modal-reward-name').value = '';
+            document.getElementById('modal-reward-po').value = '15';
+            document.getElementById('reward-modal').classList.remove('hidden');
+            document.getElementById('reward-modal').classList.add('flex');
+        }
+
+        function closeRewardModal() {
+            document.getElementById('reward-modal').classList.add('hidden');
+            document.getElementById('reward-modal').classList.remove('flex');
+        }
+
+        function saveNewReward() {
+            const nameInput = document.getElementById('modal-reward-name').value.trim();
+            const poInput = parseInt(document.getElementById('modal-reward-po').value) || 0;
+
+            if (!nameInput) {
+                showToast("Le nom ne peut pas être vide !", "⚠️");
+                return;
+            }
+            if (poInput <= 0) {
+                showToast("Le coût doit être supérieur à 0 !", "⚠️");
+                return;
+            }
+
+            state.rewards.push({
+                id: `rew-${Date.now()}`,
+                name: nameInput,
+                po: poInput
+            });
+
+            saveState();
+            closeRewardModal();
+            renderRewards();
+            showToast("Nouvelle récompense ajoutée !", "🍺");
+        }
+
+        // ÉDITION DES ICÔNES DE BOSS
+        function openIconPicker(bossId) {
+            activeBossIdForIcon = bossId;
+            document.getElementById('icon-picker-modal').classList.remove('hidden');
+            document.getElementById('icon-picker-modal').classList.add('flex');
+        }
+
+        function closeIconPicker() {
+            document.getElementById('icon-picker-modal').classList.add('hidden');
+            document.getElementById('icon-picker-modal').classList.remove('flex');
+            activeBossIdForIcon = null;
+        }
+
+        function buildIconPickerGrid() {
+            const grid = document.getElementById('icon-picker-grid');
+            grid.innerHTML = '';
+            ICON_LIST.forEach(icon => {
+                const btn = document.createElement('button');
+                btn.className = "p-3 bg-slate-50 border border-slate-200 hover:bg-violet-50 hover:border-violet-300 rounded-2xl text-slate-700 hover:text-violet-600 transition-all text-lg flex items-center justify-center";
+                btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+                btn.onclick = () => {
+                    selectBossIcon(icon);
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectBossIcon(iconClass) {
+            if (!activeBossIdForIcon) return;
+            const boss = state.bosses.find(b => b.id === activeBossIdForIcon);
+            if (boss) {
+                boss.iconClass = iconClass;
+                saveState();
+                renderAll();
+                showToast("Icône du boss mise à jour !", "🛡️");
+            }
+            closeIconPicker();
+        }
+
+        // RENDU GLOBAL
+        function renderAll() {
+            // Calcul et mise à jour globale de l'accomplissement de la phase
+            let totalItems = 0;
+            let completedItems = 0;
+
+            state.bosses.forEach(boss => {
+                boss.quetesSec.forEach(quest => {
+                    if (quest.subQuests && quest.subQuests.length > 0) {
+                        quest.subQuests.forEach(sub => {
+                            totalItems++;
+                            if (sub.completed) completedItems++;
+                        });
+                    } else {
+                        totalItems++;
+                        if (quest.completed) completedItems++;
+                    }
+                });
+            });
+
+            const globalPercent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+            document.getElementById('global-boss-completion').innerText = `${globalPercent}%`;
+            document.getElementById('global-boss-progress').style.width = `${globalPercent}%`;
+
+            // Interface de tête & statistiques
+            document.getElementById('header-phase-title').innerText = state.phase.toUpperCase();
+            document.getElementById('cycle-days').innerText = state.daysRemaining;
+            document.getElementById('phase-selector').value = state.phase;
+
+            // Fiche Aventurier
+            document.getElementById('char-level').innerText = `LVL ${state.level}`;
+            document.getElementById('char-name').value = state.charName;
+            document.getElementById('char-class').value = state.charClass;
+            document.getElementById('char-gold').innerText = state.gold;
+            document.getElementById('char-xp-ratio').innerText = `${state.xp} / 100`;
+            document.getElementById('char-xp-progress').style.width = `${state.xp}%`;
+            document.getElementById('char-rank-display').innerText = getRankName(state.level);
+
+            renderRewards();
+
+            // Rendu de la liste des Boss de Phase
+            const bossesContainer = document.getElementById('bosses-list-container');
+            bossesContainer.innerHTML = '';
+
+            state.bosses.forEach(boss => {
+                let bossTotal = 0;
+                let bossCompleted = 0;
+
+                boss.quetesSec.forEach(quest => {
+                    if (quest.subQuests && quest.subQuests.length > 0) {
+                        quest.subQuests.forEach(sub => {
+                            bossTotal++;
+                            if (sub.completed) bossCompleted++;
+                        });
+                    } else {
+                        bossTotal++;
+                        if (quest.completed) bossCompleted++;
+                    }
+                });
+
+                const bossPercent = bossTotal > 0 ? Math.round((bossCompleted / bossTotal) * 100) : 0;
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow";
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 flex-1">
+                            <!-- Icône de boss cliquable pour modification -->
+                            <div onclick="openIconPicker('${boss.id}')" class="group relative bg-violet-50 hover:bg-violet-100 text-violet-600 p-3.5 rounded-2xl border border-violet-100 flex items-center justify-center w-12 h-12 flex-shrink-0 cursor-pointer transition-all hover:scale-105" title="Cliquer pour changer l'icône">
+                                <i class="fa-solid ${boss.iconClass || 'fa-skull'} text-xl group-hover:opacity-30 transition-opacity"></i>
+                                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 text-[10px] font-black text-violet-700 transition-opacity uppercase">
+                                    <i class="fa-solid fa-pen"></i>
+                                </div>
+                            </div>
+                            <div class="flex-1">
+                                <input 
+                                    type="text" 
+                                    value="${boss.title}" 
+                                    onchange="updateBossTitle('${boss.id}', this.value)"
+                                    class="text-sm font-extrabold text-slate-800 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-indigo-500 focus:outline-none w-full py-0.5 transition-all"
+                                >
+                                <p class="text-[10px] text-slate-400 font-bold mt-0.5">
+                                    ${bossCompleted} / ${bossTotal} objectifs de combat achevés
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 flex-shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="w-24 bg-slate-100 h-2 rounded-full overflow-hidden hidden sm:block">
+                                    <div class="bg-violet-600 h-full rounded-full transition-all duration-500" style="width: ${bossPercent}%"></div>
+                                </div>
+                                <span class="text-violet-600 font-extrabold text-xs whitespace-nowrap">${bossPercent}%</span>
+                            </div>
+
+                            <button onclick="confirmDeleteBoss('${boss.id}')" class="text-slate-300 hover:text-red-500 transition-colors p-2 bg-slate-50 hover:bg-red-50 rounded-xl" title="Supprimer ce Boss">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ACCORDÉON QUÊTES SECONDAIRES -->
+                    <div class="border-t border-slate-100/80 pt-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <button onclick="toggleSection('${boss.id}')" class="text-[10px] font-black text-slate-400 uppercase tracking-wider hover:text-indigo-600 transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid ${boss.quetesVisible ? 'fa-chevron-down' : 'fa-chevron-right'} text-[9px] text-indigo-500"></i>
+                                <span>🪵 QUÊTES SECONDAIRES</span>
+                            </button>
+                            <span class="text-[10px] text-slate-400 font-bold">${boss.quetesVisible ? '(affichées)' : '(masquées)'}</span>
+                        </div>
+
+                        ${boss.quetesVisible ? `
+                            <div class="space-y-3 pl-4">
+                                ${boss.quetesSec.map((quest, qIdx) => {
+                                    const hasSub = quest.subQuests && quest.subQuests.length > 0;
+                                    const isCompleted = hasSub ? quest.subQuests.every(sq => sq.completed) : quest.completed;
+                                    
+                                    return `
+                                    <div class="bg-slate-50/40 p-3 rounded-2xl border border-slate-100 space-y-2">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <div class="flex items-center gap-3 flex-1">
+                                                <input 
+                                                    type="checkbox" 
+                                                    ${isCompleted ? 'checked' : ''} 
+                                                    ${hasSub ? 'disabled' : ''}
+                                                    onchange="toggleSecondaryQuest('${boss.id}', '${quest.id}')"
+                                                    class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                <input 
+                                                    type="text" 
+                                                    value="${quest.text}" 
+                                                    onchange="updateQuestText('${boss.id}', '${quest.id}', this.value)"
+                                                    class="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none w-full ${isCompleted ? 'line-through text-slate-400' : ''}"
+                                                >
+                                            </div>
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="moveQuest('${boss.id}', '${quest.id}', -1)" class="text-slate-300 hover:text-slate-500 p-1 text-[10px]" title="Monter">▲</button>
+                                                <button onclick="moveQuest('${boss.id}', '${quest.id}', 1)" class="text-slate-300 hover:text-slate-500 p-1 text-[10px]" title="Descendre">▼</button>
+                                                <button onclick="deleteQuest('${boss.id}', '${quest.id}')" class="text-slate-400 hover:text-red-500 transition-colors p-1" title="Supprimer">
+                                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- SOUS-QUÊTES IMBRIQUÉES -->
+                                        <div class="pl-7 space-y-2 border-l border-slate-200/60 ml-2">
+                                            ${quest.subQuests ? quest.subQuests.map(sub => `
+                                                <div class="flex items-center justify-between gap-2 bg-white/80 p-1.5 px-3 rounded-xl border border-slate-100">
+                                                    <div class="flex items-center gap-2.5 flex-1">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            ${sub.completed ? 'checked' : ''} 
+                                                            onchange="toggleSubQuest('${boss.id}', '${quest.id}', '${sub.id}')"
+                                                            class="w-3.5 h-3.5 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer"
+                                                        >
+                                                        <input 
+                                                            type="text" 
+                                                            value="${sub.text}" 
+                                                            onchange="updateSubQuestText('${boss.id}', '${quest.id}', '${sub.id}', this.value)"
+                                                            class="text-[11px] font-medium text-slate-600 bg-transparent focus:outline-none w-full ${sub.completed ? 'line-through text-slate-400' : ''}"
+                                                        >
+                                                    </div>
+                                                    <button onclick="deleteSubQuest('${boss.id}', '${quest.id}', '${sub.id}')" class="text-slate-300 hover:text-red-500 p-1" title="Supprimer la sous-quête">
+                                                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                                                    </button>
+                                                </div>
+                                            `).join('') : ''}
+                                            
+                                            <!-- Bouton d'ajout de sous-quête -->
+                                            <button onclick="addNewSubQuest('${boss.id}', '${quest.id}')" class="text-[10px] text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-1">
+                                                <i class="fa-solid fa-circle-plus"></i> Ajouter une sous-quête
+                                            </button>
+                                        </div>
+                                    </div>
+                                    `;
+                                }).join('')}
+
+                                <button onclick="addNewQuest('${boss.id}')" class="text-indigo-600 hover:text-indigo-700 font-bold text-xs flex items-center gap-1.5 pt-1">
+                                    <i class="fa-solid fa-circle-plus"></i>
+                                    <span>Ajouter une quête secondaire (Sub-item)</span>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                bossesContainer.appendChild(card);
+            });
+        }
+
+        // ACCORDION TOGGLE
+        function toggleSection(bossId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                boss.quetesVisible = !boss.quetesVisible;
+                saveState();
+                renderAll();
+            }
+        }
+
+        // UPDATES AND NEW ADDITIONS
+        function updateBossTitle(bossId, value) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                boss.title = value.trim() || "Nouveau Boss";
+                saveState();
+                showToast("Boss mis à jour", "🛡️");
+                renderAll();
+            }
+        }
+
+        function createNewBoss() {
+            const icons = ["fa-wand-magic-sparkles", "fa-dumbbell", "fa-anchor", "fa-briefcase", "fa-graduation-cap", "fa-rocket", "fa-brain"];
+            const randomIcon = icons[Math.floor(Math.random() * icons.length)];
+            
+            const newBoss = {
+                id: `boss-${Date.now()}`,
+                title: "Nouveau Boss de Phase",
+                iconClass: randomIcon,
+                quetesSec: [],
+                quetesVisible: true
+            };
+            state.bosses.push(newBoss);
+            saveState();
+            playSound('click');
+            renderAll();
+            showToast("Boss invoqué !", "😈");
+        }
+
+        function addNewQuest(bossId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                boss.quetesSec.push({
+                    id: `q-${Date.now()}`,
+                    text: "Nouvelle quête secondaire",
+                    completed: false,
+                    subQuests: []
+                });
+                saveState();
+                renderAll();
+                showToast("Quête secondaire ajoutée", "🪵");
+            }
+        }
+
+        function updateQuestText(bossId, questId, value) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest) {
+                    quest.text = value.trim() || "Quête secondaire";
+                    saveState();
+                }
+            }
+        }
+
+        function toggleSecondaryQuest(bossId, questId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest) {
+                    quest.completed = !quest.completed;
+                    saveState();
+                    if (quest.completed) {
+                        playSound('coin');
+                        addXP(5); // +5 XP pour une quête secondaire validée
+                    } else {
+                        playSound('click');
+                    }
+                    renderAll();
+                }
+            }
+        }
+
+        function deleteQuest(bossId, questId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                boss.quetesSec = boss.quetesSec.filter(q => q.id !== questId);
+                saveState();
+                playSound('click');
+                renderAll();
+                showToast("Quête supprimée", "🗑️");
+            }
+        }
+
+        function moveQuest(bossId, questId, direction) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const list = boss.quetesSec;
+                const index = list.findIndex(q => q.id === questId);
+                if (index === -1) return;
+
+                const targetIndex = index + direction;
+                if (targetIndex < 0 || targetIndex >= list.length) return;
+
+                const temp = list[index];
+                list[index] = list[targetIndex];
+                list[targetIndex] = temp;
+
+                saveState();
+                renderAll();
+            }
+        }
+
+        function addNewSubQuest(bossId, questId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest) {
+                    if (!quest.subQuests) quest.subQuests = [];
+                    quest.subQuests.push({
+                        id: `sq-${Date.now()}`,
+                        text: "Nouvelle sous-quête",
+                        completed: false
+                    });
+                    saveState();
+                    renderAll();
+                    showToast("Sous-quête ajoutée !", "🎯");
+                }
+            }
+        }
+
+        function toggleSubQuest(bossId, questId, subId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest && quest.subQuests) {
+                    const sub = quest.subQuests.find(sq => sq.id === subId);
+                    if (sub) {
+                        sub.completed = !sub.completed;
+                        quest.completed = quest.subQuests.every(sq => sq.completed);
+                        
+                        saveState();
+                        if (sub.completed) {
+                            playSound('coin');
+                            addXP(3); // +3 XP pour une sous-quête validée
+                        } else {
+                            playSound('click');
+                        }
+                        renderAll();
+                    }
+                }
+            }
+        }
+
+        function updateSubQuestText(bossId, questId, subId, value) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest && quest.subQuests) {
+                    const sub = quest.subQuests.find(sq => sq.id === subId);
+                    if (sub) {
+                        sub.text = value.trim() || "Sous-quête";
+                        saveState();
+                    }
+                }
+            }
+        }
+
+        function deleteSubQuest(bossId, questId, subId) {
+            const boss = state.bosses.find(b => b.id === bossId);
+            if (boss) {
+                const quest = boss.quetesSec.find(q => q.id === questId);
+                if (quest && quest.subQuests) {
+                    quest.subQuests = quest.subQuests.filter(sq => sq.id !== subId);
+                    quest.completed = quest.subQuests.length > 0 ? quest.subQuests.every(sq => sq.completed) : false;
+                    
+                    saveState();
+                    playSound('click');
+                    renderAll();
+                    showToast("Sous-quête retirée", "🗑️");
+                }
+            }
+        }
+
+        // VÉRIFICATION D'ACCÈS AUX PHASES & GESTION DE PÉNALITÉ DE BLOCAGE
+        function updatePhase(val) {
+            const percent = parseInt(document.getElementById('global-boss-completion').innerText) || 0;
+            
+            // Si l'utilisateur tente de changer vers une autre phase sans avoir complété à 100%
+            if (val !== state.phase) {
+                if (percent < 100) {
+                    applyDisciplinePenalty();
+                    // Bloque l'action et réinitialise l'affichage sur la phase en cours
+                    renderAll();
+                    return;
+                } else {
+                    state.phase = val;
+                    saveState();
+                    playSound('click');
+                    showToast(`Phase active : ${val}`, "🎯");
+                    renderAll();
+                }
+            }
+        }
+
+        function tryGateCompletion() {
+            const percent = parseInt(document.getElementById('global-boss-completion').innerText) || 0;
+            if (percent < 100) {
+                applyDisciplinePenalty();
+            } else {
+                playSound('victory');
+                showToast("Félicitations ! Vous franchissez triomphalement le portail de phase ! 🚀", "🏆");
+            }
+        }
+
+        function confirmDeleteBoss(bossId) {
+            const modal = document.getElementById('confirm-modal');
+            const text = document.getElementById('confirm-modal-text');
+            text.innerText = "Voulez-vous vraiment éliminer ce Boss de Phase ainsi que tous ses objectifs et sous-quêtes associées ?";
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('confirm-btn-proceed').onclick = () => {
+                state.bosses = state.bosses.filter(b => b.id !== bossId);
+                saveState();
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                playSound('click');
+                renderAll();
+                showToast("Boss retiré", "🗑️");
+            };
+
+            document.getElementById('confirm-btn-cancel').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+        }
+
+        function showToast(message, icon = "✨") {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-message').innerText = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `rpg_discipline_backup_${state.phase.toLowerCase().replace(/\s+/g, '_')}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Sauvegarde exportée !", "📥");
+        }
+
+        function triggerImport() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState && Array.isArray(importedState.bosses)) {
+                        state = importedState;
+                        saveState();
+                        renderAll();
+                        showToast("Données importées !", "📤");
+                    } else {
+                        showToast("Fichier invalide !", "⚠️");
+                    }
+                } catch (err) {
+                    showToast("Erreur lors de l'import !", "⚠️");
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
